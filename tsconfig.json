@@ -12,6 +12,12 @@
 		"verbatimModuleSyntax": true,
 		"skipLibCheck": true
 	},
-	"include": ["src", "test", "cloudflare.config.ts", ".cloudflare/types"],
+	"include": [
+		"src",
+		"test",
+		"bench/overspend.test.ts",
+		"cloudflare.config.ts",
+		".cloudflare/types"
+	],
 	"exclude": ["web"]
 }

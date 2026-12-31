@@ -26,6 +26,9 @@ export default defineConfig({
 				files: ["test/**", "e2e/**", "scripts/**", "eval/**", "bench/**", "web/**"],
 				rules: {
 					curly: "off",
+					"quality/no-chained-type-assertions": "off",
+					"quality/no-array-filter-map": "off",
+					"unicorn/consistent-function-scoping": "off",
 					"typescript/no-unnecessary-type-assertion": "off",
 					"import/no-namespace": "off",
 					"quality/no-unknown-returns": "off",
