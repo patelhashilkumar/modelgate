@@ -1,17 +1,17 @@
 <div align="center">
 
-<a href="https://modelgate.your-people.workers.dev"><img src="docs/demo.gif" width="800" alt="200 balls, one for each request, rush at a gate and exactly 10 get through"></a>
+<a href="https://modelgate.your-people.workers.dev"><img src="docs/demo.gif" width="800" alt="200 steel balls, one for each request, rush at a huge steel ring. Exactly 10 get through, and the ring turns red"></a>
 
 # ModelGate
 
 **A gateway for AI models that holds each key to an exact budget, even when hundreds of requests arrive at once.**
 
-<a href="https://modelgate.your-people.workers.dev"><img alt="Open the live site" src="https://img.shields.io/badge/live_site-open-ff5b1f?style=for-the-badge"></a>
+<a href="https://modelgate.your-people.workers.dev"><img alt="Open the live site" src="https://img.shields.io/badge/live_site-open-3a4a66?style=for-the-badge"></a>
 
 <a href="https://github.com/patelhashilkumar/modelgate/actions/workflows/ci-deploy.yml"><img alt="Tests" src="https://github.com/patelhashilkumar/modelgate/actions/workflows/ci-deploy.yml/badge.svg"></a>
-<img alt="API: OpenAI compatible" src="https://img.shields.io/badge/API-OpenAI%20compatible-ff5b1f">
-<img alt="built with: Durable Objects" src="https://img.shields.io/badge/built%20with-Durable%20Objects-ff5b1f">
-<img alt="tests: 48" src="https://img.shields.io/badge/tests-48-ff5b1f">
+<img alt="API: OpenAI compatible" src="https://img.shields.io/badge/API-OpenAI%20compatible-3a4a66">
+<img alt="built with: Durable Objects" src="https://img.shields.io/badge/built%20with-Durable%20Objects-3a4a66">
+<img alt="tests: 48" src="https://img.shields.io/badge/tests-48-3a4a66">
 <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-555">
 
 <a href="#results">Results</a> &nbsp;•&nbsp; <a href="#how-it-works">How it works</a> &nbsp;•&nbsp; <a href="#what-fails">What fails</a> &nbsp;•&nbsp; <a href="#run-it">Run it</a>
@@ -74,7 +74,7 @@ Spans go to any OpenTelemetry viewer when `OTLP_URL` is set. The names follow th
 | Folder | What is in it |
 | --- | --- |
 | [`src/`](src) | The gateway. `ledger.ts` keeps the budget |
-| [`web/`](web) | The demo page. `gate.ts` draws the 3D scene |
+| [`web/`](web) | The demo page. `gate.ts` lights the steel ring and draws the balls |
 | [`bench/`](bench) | The measurements |
 | [`test/`](test) | Tests, some with random orders of calls |
 | [`results/`](results) | Every number in this file |
@@ -88,7 +88,7 @@ Spans go to any OpenTelemetry viewer when `OTLP_URL` is set. The names follow th
 
 MIT licence.
 
-Font: Archivo by Omnibus-Type (OFL). 3D scene: [three.js](https://threejs.org) (MIT).
+Font: Saira by Omnibus-Type (OFL). The pictures on the page are made with [Blender](https://www.blender.org) by the script in [`scripts/scene/`](scripts/scene). 3D scene: [three.js](https://threejs.org) (MIT).
 
 ---
 

@@ -1,6 +1,6 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource-variable/saira/wdth.css";
 import "./style.css";
 import type { Gate } from "./gate.ts";
 
@@ -137,7 +137,7 @@ function App() {
 				}).catch(() => null);
 				await response?.text().catch(() => "");
 				const shot: Shot = response?.ok ? "ok" : response?.status === 429 ? "no" : "error";
-				gate.current?.settle(i, shot === "ok");
+				gate.current?.settle(i, shot);
 				setShots((old) => old.map((value, n) => (n === i ? shot : value)));
 			}),
 		);
@@ -152,24 +152,25 @@ function App() {
 
 	return (
 		<>
-			<header className="top">
-				<a className="brand" href="/">
-					<img src="/favicon.svg" alt="" width="34" height="34" />
-					ModelGate
-				</a>
-				<nav aria-label="Page">
-					<a href="#results">Results</a>
-					<a href="#how">How it holds</a>
-					<a href="https://github.com/patelhashilkumar/modelgate">GitHub</a>
-				</nav>
-			</header>
 			<main>
 				<section className="demo" aria-label="Demo">
 					<div className="stage" ref={stage} aria-hidden="true" />
-					<div className="title">
-						<h1>A budget no AI app can overspend</h1>
-					</div>
+					<header className="top">
+						<a className="brand" href="/">
+							ModelGate
+						</a>
+						<nav aria-label="Page">
+							<a href="#results">Results</a>
+							<a href="#how">How it holds</a>
+							<a href="https://github.com/patelhashilkumar/modelgate">GitHub</a>
+						</nav>
+					</header>
 					<div className="desk">
+						<h1>A budget no AI app can overspend</h1>
+						<p className="about">
+							ModelGate sits in front of AI models and holds each key to an exact limit, even when
+							hundreds of requests arrive at the same moment. Try to break it.
+						</p>
 						<div className="controls">
 							<button
 								type="button"
@@ -198,7 +199,12 @@ function App() {
 								Break provider A
 							</label>
 						</div>
-						<p className={finished && spent <= limit ? "verdict good" : "verdict"} role="status">
+						<p
+							className={
+								finished && spent <= limit && count("error") === 0 ? "verdict good" : "verdict"
+							}
+							role="status"
+						>
 							{problem ||
 								(busy
 									? "Sending…"
@@ -219,10 +225,6 @@ function App() {
 							<span className="is-held">Held {paise(reserved)}</span>
 							<span className="is-left">Left {paise(limit - spent - reserved)}</span>
 						</div>
-						<p className="about">
-							ModelGate sits in front of AI models and holds each key to an exact limit, even when
-							hundreds of requests arrive at the same moment. Try to break it.
-						</p>
 						{isFlat && (
 							<div className="dots" aria-hidden="true">
 								{shots.map((shot, i) => (
@@ -235,28 +237,26 @@ function App() {
 
 				<section className="results" id="results">
 					<h2>200 calls at once, on a budget for 10</h2>
-					<div className="versus">
-						<figure>
-							<div className="crowd" aria-hidden="true">
-								{Array.from({ length: PARALLEL }, (_, i) => (
-									<i key={i} className={i < CALLS ? "in" : ""} />
-								))}
-							</div>
-							<figcaption>
-								<b>10 accepted</b> by ModelGate. All 10 are paid for.
-							</figcaption>
-						</figure>
-						<figure>
-							<div className="crowd" aria-hidden="true">
-								{Array.from({ length: PARALLEL }, (_, i) => (
-									<i key={i} className="in" />
-								))}
-							</div>
-							<figcaption>
-								<b>200 accepted</b> by a simple database counter. That is 20 times the budget.
-							</figcaption>
-						</figure>
-					</div>
+					<figure>
+						<p className="count">10</p>
+						<div className="crowd" aria-hidden="true">
+							{Array.from({ length: PARALLEL }, (_, i) => (
+								<i key={i} className={i < CALLS ? "in" : ""} />
+							))}
+						</div>
+						<figcaption>accepted by ModelGate. All 10 are paid for.</figcaption>
+					</figure>
+					<figure className="over">
+						<p className="count">200</p>
+						<div className="crowd" aria-hidden="true">
+							{Array.from({ length: PARALLEL }, (_, i) => (
+								<i key={i} className="in" />
+							))}
+						</div>
+						<figcaption>
+							accepted by a simple database counter. That is 20 times the budget.
+						</figcaption>
+					</figure>
 				</section>
 
 				<section className="who">

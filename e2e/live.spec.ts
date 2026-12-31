@@ -30,3 +30,12 @@ test("provider B answers while provider A is broken", async ({ page }) => {
 	await expect(page.getByRole("status")).toContainText("1 answered", { timeout: 15_000 });
 	await expect(page.getByRole("cell", { name: "fake-b" })).toBeVisible();
 });
+
+test("a broken connection is reported as failed, not as refused", async ({ page }) => {
+	await page.route("**/v1/chat/completions", (route) => route.fulfill({ status: 500, body: "{}" }));
+	await page.goto("/");
+	await page.getByRole("button", { name: "Send one" }).click();
+	const verdict = page.getByRole("status");
+	await expect(verdict).toContainText("0 answered, 0 refused, 1 failed", { timeout: 15_000 });
+	await expect(verdict).not.toHaveClass(/good/);
+});

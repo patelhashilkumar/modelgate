@@ -13,7 +13,7 @@
 		"results": "node bench/run.ts"
 	},
 	"dependencies": {
-		"@fontsource-variable/archivo": "6.0.2",
+		"@fontsource-variable/saira": "6.0.2",
 		"hono": "5.0.7",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
