@@ -60,7 +60,7 @@ app > check key > Durable Object: reserve > provider 1 --fails--> provider 2
 5. **Watch it.** Add the address to my shared status page (one Upptime repo for all projects, free on GitHub Actions).
 6. **Set hard caps in code**: per visitor, per day and per request size.
 7. GitHub can switch off scheduled jobs in a public repo after 60 days with no activity. Check this monthly.
-8. My Cloudflare account already runs `mindwell` and has two databases, `mindwell` and `renuchaudhary-bookings`. **Never change or delete them.** They share the same free limits, including 10 databases per account.
+8. My Cloudflare account already runs other projects with their own databases. **Never change or delete them.** They share the same free limits, including 10 databases per account.
 
 ## Data
 
