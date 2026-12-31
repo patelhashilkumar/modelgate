@@ -41,17 +41,7 @@ Measured on an AMD Ryzen 9 7940HS laptop running Windows, with every part on tha
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A[Your app] --> B{Key valid?}
-  B --> C[Set aside the most it could cost]
-  C -->|no room| X[Refused, 429]
-  C --> D[Provider 1]
-  D -.->|fails before the first token| E[Provider 2]
-  D --> F[Stream the answer]
-  E --> F
-  F --> G[Charge the real cost, free the rest]
-```
+<img src="docs/how.svg" alt="Each call first sets aside the most it could cost, then goes to provider 1, or to provider 2 if that fails. Afterwards the real cost is charged.">
 
 1. **Reserve.** Before a call, set aside the most it could cost: at least one token for each byte sent, plus `max_tokens`.
 2. **Settle.** Afterwards, charge the real cost and free the rest. If the real cost is unknown, charge the full reservation.
