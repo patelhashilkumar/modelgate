@@ -2,7 +2,19 @@ import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/saira/wdth.css";
 import "./style.css";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import type { Gate } from "./gate.ts";
+import {
+	Count,
+	Crowd,
+	Decode,
+	Magnet,
+	Plate,
+	Purse,
+	Queue,
+	Rise,
+	useSmoothScroll,
+} from "./moving.tsx";
 
 const CALLS = 10;
 const PARALLEL = 200;
@@ -44,6 +56,7 @@ async function watch(key: string, signal: AbortSignal, onState: (state: State) =
 }
 
 function App() {
+	useSmoothScroll();
 	const [key, setKey] = useState("");
 	const [state, setState] = useState<State | null>(null);
 	const [shots, setShots] = useState<Array<Shot>>([]);
@@ -166,65 +179,76 @@ function App() {
 						</nav>
 					</header>
 					<div className="desk">
-						<h1>A budget no AI app can overspend</h1>
-						<p className="about">
-							ModelGate sits in front of AI models and holds each key to an exact limit, even when
-							hundreds of requests arrive at the same moment. Try to break it.
-						</p>
-						<div className="controls">
-							<button
-								type="button"
-								disabled={busy || key === ""}
-								onClick={() => void send(PARALLEL)}
+						<h1>
+							<Decode text="A budget no AI app can overspend" delay={0.4} />
+						</h1>
+						<Rise delay={0.9}>
+							<p className="about">
+								ModelGate sits in front of AI models and holds each key to an exact limit, even when
+								hundreds of requests arrive at the same moment. Try to break it.
+							</p>
+						</Rise>
+						<Rise delay={1.1}>
+							<div className="controls">
+								<Magnet
+									type="button"
+									disabled={busy || key === ""}
+									onClick={() => void send(PARALLEL)}
+								>
+									Fire {PARALLEL} requests at once
+								</Magnet>
+								<button
+									type="button"
+									className="plain"
+									disabled={busy || key === ""}
+									onClick={() => void send(1)}
+								>
+									Send one
+								</button>
+								<button
+									type="button"
+									className="plain"
+									disabled={busy}
+									onClick={() => void fresh()}
+								>
+									New key
+								</button>
+								<label>
+									<input
+										type="checkbox"
+										checked={broken}
+										onChange={(event) => setBroken(event.target.checked)}
+									/>
+									Break provider A
+								</label>
+							</div>
+							<p
+								className={
+									finished && spent <= limit && count("error") === 0 ? "verdict good" : "verdict"
+								}
+								role="status"
 							>
-								Fire {PARALLEL} requests at once
-							</button>
-							<button
-								type="button"
-								className="plain"
-								disabled={busy || key === ""}
-								onClick={() => void send(1)}
+								{problem ||
+									(busy
+										? "Sending…"
+										: finished
+											? `${count("ok")} answered, ${count("no")} refused${count("error") > 0 ? `, ${count("error")} failed` : ""}. Spent ${paise(spent)} of ${paise(limit)}.`
+											: `This key can afford exactly ${CALLS} calls.`)}
+							</p>
+							<div
+								className="bar"
+								role="img"
+								aria-label={`${paise(spent)} spent and ${paise(reserved)} held, of ${paise(limit)}`}
 							>
-								Send one
-							</button>
-							<button type="button" className="plain" disabled={busy} onClick={() => void fresh()}>
-								New key
-							</button>
-							<label>
-								<input
-									type="checkbox"
-									checked={broken}
-									onChange={(event) => setBroken(event.target.checked)}
-								/>
-								Break provider A
-							</label>
-						</div>
-						<p
-							className={
-								finished && spent <= limit && count("error") === 0 ? "verdict good" : "verdict"
-							}
-							role="status"
-						>
-							{problem ||
-								(busy
-									? "Sending…"
-									: finished
-										? `${count("ok")} answered, ${count("no")} refused${count("error") > 0 ? `, ${count("error")} failed` : ""}. Spent ${paise(spent)} of ${paise(limit)}.`
-										: `This key can afford exactly ${CALLS} calls.`)}
-						</p>
-						<div
-							className="bar"
-							role="img"
-							aria-label={`${paise(spent)} spent and ${paise(reserved)} held, of ${paise(limit)}`}
-						>
-							<i className="spent" style={{ width: share(spent) }} />
-							<i className="held" style={{ width: share(reserved) }} />
-						</div>
-						<div className="figures">
-							<span className="is-spent">Spent {paise(spent)}</span>
-							<span className="is-held">Held {paise(reserved)}</span>
-							<span className="is-left">Left {paise(limit - spent - reserved)}</span>
-						</div>
+								<i className="spent" style={{ width: share(spent) }} />
+								<i className="held" style={{ width: share(reserved) }} />
+							</div>
+							<div className="figures">
+								<span className="is-spent">Spent {paise(spent)}</span>
+								<span className="is-held">Held {paise(reserved)}</span>
+								<span className="is-left">Left {paise(limit - spent - reserved)}</span>
+							</div>
+						</Rise>
 						{isFlat && (
 							<div className="dots" aria-hidden="true">
 								{shots.map((shot, i) => (
@@ -236,23 +260,21 @@ function App() {
 				</section>
 
 				<section className="results" id="results">
-					<h2>200 calls at once, on a budget for 10</h2>
+					<h2>
+						<Decode text="200 calls at once, on a budget for 10" />
+					</h2>
 					<figure>
-						<p className="count">10</p>
-						<div className="crowd" aria-hidden="true">
-							{Array.from({ length: PARALLEL }, (_, i) => (
-								<i key={i} className={i < CALLS ? "in" : ""} />
-							))}
-						</div>
+						<p className="count">
+							<Count to={CALLS} />
+						</p>
+						<Crowd of={PARALLEL} paid={CALLS} />
 						<figcaption>accepted by ModelGate. All 10 are paid for.</figcaption>
 					</figure>
 					<figure className="over">
-						<p className="count">200</p>
-						<div className="crowd" aria-hidden="true">
-							{Array.from({ length: PARALLEL }, (_, i) => (
-								<i key={i} className="in" />
-							))}
-						</div>
+						<p className="count">
+							<Count to={PARALLEL} />
+						</p>
+						<Crowd of={PARALLEL} paid={PARALLEL} />
 						<figcaption>
 							accepted by a simple database counter. That is 20 times the budget.
 						</figcaption>
@@ -260,7 +282,9 @@ function App() {
 				</section>
 
 				<section className="who">
-					<h2>Who answered your calls</h2>
+					<h2>
+						<Decode text="Who answered your calls" />
+					</h2>
 					{answers.length === 0 ? (
 						<p>Nothing yet. Tick “Break provider A”, send one, and see provider B take over.</p>
 					) : (
@@ -276,15 +300,22 @@ function App() {
 									</tr>
 								</thead>
 								<tbody>
-									{answers.slice(0, 12).map((event) => (
-										<tr key={event.id}>
-											<td>{event.provider || "none"}</td>
-											<td>{event.status}</td>
-											<td>{event.attempts}</td>
-											<td>{paise(event.cost)}</td>
-											<td>{event.ms} ms</td>
-										</tr>
-									))}
+									<AnimatePresence initial={false}>
+										{answers.slice(0, 12).map((event) => (
+											<motion.tr
+												key={event.id}
+												layout
+												initial={{ opacity: 0, x: -30 }}
+												animate={{ opacity: 1, x: 0 }}
+											>
+												<td>{event.provider || "none"}</td>
+												<td>{event.status}</td>
+												<td>{event.attempts}</td>
+												<td>{paise(event.cost)}</td>
+												<td>{event.ms} ms</td>
+											</motion.tr>
+										))}
+									</AnimatePresence>
 								</tbody>
 							</table>
 						</div>
@@ -292,23 +323,28 @@ function App() {
 				</section>
 
 				<section className="how" id="how">
-					<h2>How it holds</h2>
+					<h2>
+						<Decode text="How it holds" />
+					</h2>
 					<ol>
-						<li>
+						<Plate index={0} of={3}>
 							<h3>Set aside</h3>
+							<Purse isSettled={false} />
 							<p>Before each call, it holds the most that call could cost.</p>
-						</li>
-						<li>
+						</Plate>
+						<Plate index={1} of={3}>
 							<h3>Settle</h3>
+							<Purse isSettled />
 							<p>Afterwards it charges the real cost and frees the rest.</p>
-						</li>
-						<li>
+						</Plate>
+						<Plate index={2} of={3}>
 							<h3>Never two at once</h3>
+							<Queue />
 							<p>
 								One small database per key works strictly one request at a time, so two requests can
 								never spend the same money.
 							</p>
-						</li>
+						</Plate>
 					</ol>
 					<h3>Call it from anything that speaks the OpenAI format</h3>
 					<pre>{`curl ${location.origin}/v1/chat/completions \\
@@ -343,7 +379,9 @@ const root = document.getElementById("root");
 if (root) {
 	createRoot(root).render(
 		<StrictMode>
-			<App />
+			<MotionConfig reducedMotion="user">
+				<App />
+			</MotionConfig>
 		</StrictMode>,
 	);
 }

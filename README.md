@@ -88,7 +88,7 @@ Spans go to any OpenTelemetry viewer when `OTLP_URL` is set. The names follow th
 
 MIT licence.
 
-Font: Saira by Omnibus-Type (OFL). The pictures on the page are made with [Blender](https://www.blender.org) by the script in [`scripts/scene/`](scripts/scene). 3D scene: [three.js](https://threejs.org) (MIT).
+Font: Saira by Omnibus-Type (OFL). The pictures on the page are made with [Blender](https://www.blender.org) by the script in [`scripts/scene/`](scripts/scene). 3D scene: [three.js](https://threejs.org) (MIT). Movement: [Motion](https://motion.dev) and smooth scrolling by [Lenis](https://github.com/darkroomengineering/lenis) (both MIT).
 
 ---
 
