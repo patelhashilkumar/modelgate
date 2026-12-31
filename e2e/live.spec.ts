@@ -8,6 +8,10 @@ test("200 requests at once never pass the budget, on a small phone", async ({ pa
 	await expect(page.getByRole("status")).toContainText("10 answered, 190 refused", {
 		timeout: 30_000,
 	});
+	// The balance arrives by itself, a moment after the last answer.
+	await expect(page.getByRole("status")).not.toContainText(/Spent 0(?:\.0+)? p/, {
+		timeout: 15_000,
+	});
 	const [, spent, limit] = /Spent ([\d.]+) p of ([\d.]+) p/.exec(
 		await page.getByRole("status").innerText(),
 	) ?? ["", "", ""];
