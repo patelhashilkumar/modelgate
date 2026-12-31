@@ -1,10 +1,28 @@
+<div align="center">
+
+<a href="https://modelgate.your-people.workers.dev"><img src="docs/demo.gif" width="800" alt="200 balls, one for each request, rush at a gate and exactly 10 get through"></a>
+
 # ModelGate
 
-A gateway in front of AI models that holds each key to an exact budget, even when hundreds of requests arrive at once.
+**A gateway for AI models that holds each key to an exact budget, even when hundreds of requests arrive at once.**
 
-**Try it:** <https://modelgate.your-people.workers.dev> (press "Fire 200 requests at once")
+<a href="https://modelgate.your-people.workers.dev"><img alt="Open the live site" src="https://img.shields.io/badge/live_site-open-ff5b1f?style=for-the-badge"></a>
 
-![Ten requests answered and 190 refused, with the budget bar exactly full](docs/screenshot.png)
+<a href="https://github.com/patelhashilkumar/modelgate/actions/workflows/ci-deploy.yml"><img alt="Tests" src="https://github.com/patelhashilkumar/modelgate/actions/workflows/ci-deploy.yml/badge.svg"></a>
+<img alt="API: OpenAI compatible" src="https://img.shields.io/badge/API-OpenAI%20compatible-ff5b1f">
+<img alt="built with: Durable Objects" src="https://img.shields.io/badge/built%20with-Durable%20Objects-ff5b1f">
+<img alt="tests: 48" src="https://img.shields.io/badge/tests-48-ff5b1f">
+<img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-555">
+
+<a href="#results">Results</a> &nbsp;•&nbsp; <a href="#how-it-works">How it works</a> &nbsp;•&nbsp; <a href="#what-fails">What fails</a> &nbsp;•&nbsp; <a href="#run-it">Run it</a>
+
+</div>
+
+| **10 of 200** | **200 of 200** | **100 of 100** |
+| :---: | :---: | :---: |
+| parallel calls accepted, on a budget for 10 | accepted by a simple database counter | requests served while one provider was down |
+
+**Try it:** open the site and press "Fire 200 requests at once". Every ball is a real request, and only an accepted one gets through the ring.
 
 [Cloudflare's AI Gateway](https://developers.cloudflare.com/ai-gateway/features/policies/) says its budgets "can be exceeded slightly", because it records a cost only after the call has finished. ModelGate solves that one problem.
 
@@ -23,10 +41,16 @@ Measured on an AMD Ryzen 9 7940HS laptop running Windows, with every part on tha
 
 ## How it works
 
-```text
-app > check key > Durable Object: reserve > provider 1 --fails--> provider 2
-                                                  |
-                                   stream answer > settle real cost > trace
+```mermaid
+flowchart LR
+  A[Your app] --> B{Key valid?}
+  B --> C[Set aside the most it could cost]
+  C -->|no room| X[Refused, 429]
+  C --> D[Provider 1]
+  D -.->|fails before the first token| E[Provider 2]
+  D --> F[Stream the answer]
+  E --> F
+  F --> G[Charge the real cost, free the rest]
 ```
 
 1. **Reserve.** Before a call, set aside the most it could cost: at least one token for each byte sent, plus `max_tokens`.
@@ -55,6 +79,16 @@ That installs everything and starts it on your computer with the fake models. To
 
 Spans go to any OpenTelemetry viewer when `OTLP_URL` is set. The names follow the GenAI conventions, which are still in development, so they live in one file: [`src/trace.ts`](src/trace.ts).
 
+## Where things are
+
+| Folder | What is in it |
+| --- | --- |
+| [`src/`](src) | The gateway. `ledger.ts` keeps the budget |
+| [`web/`](web) | The demo page. `gate.ts` draws the 3D scene |
+| [`bench/`](bench) | The measurements |
+| [`test/`](test) | Tests, some with random orders of calls |
+| [`results/`](results) | Every number in this file |
+
 ## Limits and privacy
 
 - Costs are notional. [`prices.json`](prices.json) has the prices, sources and date.
@@ -63,3 +97,9 @@ Spans go to any OpenTelemetry viewer when `OTLP_URL` is set. The names follow th
 - The real providers' adapter is tested against recorded wire format, not yet against live Groq, Gemini or Workers AI accounts.
 
 MIT licence.
+
+Font: Archivo by Omnibus-Type (OFL). 3D scene: [three.js](https://threejs.org) (MIT).
+
+---
+
+**More projects:** [FundFacts](https://github.com/patelhashilkumar/fundfacts) · [OrderTuner](https://github.com/patelhashilkumar/ordertuner) · [BolSeva](https://github.com/patelhashilkumar/bolseva) · [DemandOps](https://github.com/patelhashilkumar/demandops) · [InjectLab](https://github.com/patelhashilkumar/injectlab) · [SignBridge](https://github.com/patelhashilkumar/signbridge)
