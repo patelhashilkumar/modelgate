@@ -13,6 +13,8 @@ export { BudgetLedger, DemoGate } from "./ledger.ts";
 const VERSION = "1.0.0";
 const MAX_BODY_BYTES = 65_536;
 const DEMO_KEYS_A_DAY = 1000;
+const DEMO_KEYS_A_VISITOR = 60;
+const KEY = /^mg_(?:demo|live)_[0-9a-f]{36,48}$/;
 /** Every call in the demo is the same size, so a budget "for 10 calls" fits exactly 10. */
 export const DEMO_CALL = {
 	messages: [{ role: "user" as const, content: "Say hello" }],
@@ -31,7 +33,7 @@ async function ledgerFor(key: string) {
 
 async function signedIn(c: Context) {
 	const key = c.req.header("authorization")?.replace(/^Bearer /, "") ?? "";
-	if (key === "") {
+	if (!KEY.test(key)) {
 		return null;
 	}
 	const { id, stub } = await ledgerFor(key);
@@ -67,7 +69,9 @@ app.post("/demo/key", async (c) => {
 		return refuse(400, "bad_request", "Send { calls: 1 to 100 }.");
 	}
 	const day = new Date().toISOString().slice(0, 10);
-	if (!(await exports.DemoGate.getByName("demo").take(day, DEMO_KEYS_A_DAY))) {
+	const visitor = await sha256(`${day} ${c.req.header("cf-connecting-ip") ?? "unknown"}`);
+	const gate = exports.DemoGate.getByName("demo");
+	if (!(await gate.take(day, visitor, DEMO_KEYS_A_DAY, DEMO_KEYS_A_VISITOR))) {
 		return refuse(
 			429,
 			"demo_full",

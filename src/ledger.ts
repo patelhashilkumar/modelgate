@@ -34,16 +34,14 @@ export class Ledger {
 	private readonly sql: SqlStorage;
 	private readonly now: () => number;
 
+	private isOpen: boolean;
+
 	constructor(sql: SqlStorage, now: () => number = Date.now) {
 		this.sql = sql;
 		this.now = now;
-		sql.exec(`
-			CREATE TABLE IF NOT EXISTS account (id INTEGER PRIMARY KEY CHECK (id = 1), max INTEGER NOT NULL, demo INTEGER NOT NULL);
-			CREATE TABLE IF NOT EXISTS months (month TEXT PRIMARY KEY, spent INTEGER NOT NULL, reserved INTEGER NOT NULL);
-			CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, month TEXT NOT NULL, max INTEGER NOT NULL, at INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0);
-			CREATE TABLE IF NOT EXISTS events (n INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL);
-			CREATE TABLE IF NOT EXISTS cached (hash TEXT PRIMARY KEY, body TEXT NOT NULL, at INTEGER NOT NULL);
-		`);
+		// A made-up key must not leave anything behind, so the tables appear only when a key is opened.
+		this.isOpen =
+			sql.exec("SELECT 1 FROM sqlite_master WHERE name = 'cached'").toArray().length > 0;
 	}
 
 	private month(): string {
@@ -54,11 +52,20 @@ export class Ledger {
 		query: string,
 		...values: Array<SqlStorageValue>
 	): T | null {
-		return this.sql.exec<T>(query, ...values).toArray()[0] ?? null;
+		return this.isOpen ? (this.sql.exec<T>(query, ...values).toArray()[0] ?? null) : null;
 	}
 
 	/** Creates the account once. Opening it again changes nothing. */
 	open(limit: number, demo: boolean): void {
+		this.sql.exec(`
+			CREATE TABLE IF NOT EXISTS account (id INTEGER PRIMARY KEY CHECK (id = 1), max INTEGER NOT NULL, demo INTEGER NOT NULL);
+			CREATE TABLE IF NOT EXISTS months (month TEXT PRIMARY KEY, spent INTEGER NOT NULL, reserved INTEGER NOT NULL);
+			CREATE TABLE IF NOT EXISTS calls (id TEXT PRIMARY KEY, month TEXT NOT NULL, max INTEGER NOT NULL, at INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0);
+			CREATE TABLE IF NOT EXISTS events (n INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL);
+			CREATE TABLE IF NOT EXISTS cached (hash TEXT PRIMARY KEY, body TEXT NOT NULL, at INTEGER NOT NULL);
+		`);
+
+		this.isOpen = true;
 		if (!Number.isSafeInteger(limit) || limit <= 0) {
 			throw new Error("The limit must be a whole, positive number of micro-rupees");
 		}
@@ -302,17 +309,21 @@ export class BudgetLedger extends DurableObject {
 	}
 }
 
-/** Counts demo keys for one day, so the public demo cannot use up the account's free requests. */
+/** Counts demo keys for one day, in all and for each visitor, so nobody can use up the public demo. */
 export class DemoGate extends DurableObject {
-	take(day: string, max: number): boolean {
+	take(day: string, visitor: string, max: number, maxEach: number): boolean {
 		const { sql } = this.ctx.storage;
 		sql.exec("CREATE TABLE IF NOT EXISTS days (day TEXT PRIMARY KEY, n INTEGER NOT NULL)");
-		const row = sql
-			.exec<{ n: number }>(
-				"INSERT INTO days VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1 RETURNING n",
-				day,
-			)
-			.one();
-		return row.n <= max;
+		sql.exec("DELETE FROM days WHERE day < ?", day);
+		const used = (name: string) =>
+			sql.exec<{ n: number }>("SELECT n FROM days WHERE day = ?", name).toArray()[0]?.n ?? 0;
+		const names = [day, `${day} ${visitor}`] as const;
+		if (used(names[0]) >= max || used(names[1]) >= maxEach) {
+			return false;
+		}
+		for (const name of names) {
+			sql.exec("INSERT INTO days VALUES (?, 1) ON CONFLICT(day) DO UPDATE SET n = n + 1", name);
+		}
+		return true;
 	}
 }

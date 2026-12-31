@@ -8,7 +8,14 @@ export type ChatRequest = {
 	seed?: number;
 };
 export type Usage = { input: number; output: number };
-export type Part = { text: string } | { usage: Usage };
+/** Why an answer ended. "length" means it was cut off at max_tokens. */
+export type Finish = "stop" | "length" | "content_filter";
+export type Part = { text: string } | { usage: Usage } | { finish: Finish };
+
+/** The provider refused this request itself, so trying again or resting the provider would not help. */
+export class RequestRefused extends Error {
+	override readonly name = "RequestRefused";
+}
 
 export type Provider = {
 	name: string;

@@ -7,7 +7,7 @@ import { FAKE_MODEL, providersFor } from "./config.ts";
 import { Breaker, start } from "./failover.ts";
 import type { BudgetLedger, CallEvent } from "./ledger.ts";
 import { price, rupees } from "./prices.ts";
-import type { ChatRequest, Message, Part, Usage } from "./providers/types.ts";
+import type { ChatRequest, Finish, Message, Part, Usage } from "./providers/types.ts";
 import { sendTrace } from "./trace.ts";
 
 const DEFAULT_MAX_TOKENS = 256;
@@ -19,13 +19,19 @@ const TOKENS_PER_MESSAGE = 10;
 
 const breaker = new Breaker();
 
-const bodySchema = z.object({
+const maxTokens = z.number().int().min(1).max(MOST_MAX_TOKENS);
+/** Strict, so that an option this gateway does not pass on is refused and never silently dropped. */
+const bodySchema = z.strictObject({
 	model: z.string().min(1).max(100),
 	messages: z
 		.array(z.object({ role: z.enum(["system", "user", "assistant"]), content: z.string() }))
 		.min(1)
 		.max(100),
-	max_tokens: z.number().int().min(1).max(MOST_MAX_TOKENS).default(DEFAULT_MAX_TOKENS),
+	max_tokens: maxTokens.optional(),
+	/** OpenAI's newer name for the same thing. */
+	max_completion_tokens: maxTokens.optional(),
+	stream_options: z.object({}).loose().optional(),
+	user: z.string().optional(),
 	temperature: z.number().min(0).max(2).optional(),
 	top_p: z.number().min(0).max(1).optional(),
 	stop: z.union([z.string(), z.array(z.string()).max(4)]).optional(),
@@ -67,7 +73,7 @@ export function refuse(
 
 const requestId = () => crypto.randomUUID().replaceAll("-", "");
 
-type Chunk = { delta: { role?: "assistant"; content?: string }; finish: "stop" | null };
+type Chunk = { delta: { role?: "assistant"; content?: string }; finish: Finish | null };
 
 export async function chat(
 	request: Request,
@@ -85,7 +91,16 @@ export async function chat(
 			`${issue?.path.join(".") ?? "body"}: ${issue?.message ?? ""}`,
 		);
 	}
-	const { model, stream, ...chatRequest } = parsed.data;
+	const {
+		model,
+		stream,
+		max_tokens: oldMost,
+		max_completion_tokens: newerMost,
+		stream_options: _streamOptions,
+		user: _user,
+		...rest
+	} = parsed.data;
+	const chatRequest = { ...rest, max_tokens: newerMost ?? oldMost ?? DEFAULT_MAX_TOKENS };
 	if (isDemo && model === "chat") {
 		return refuse(403, "demo_key", "Demo keys can only use fake/small.");
 	}
@@ -180,7 +195,9 @@ export async function chat(
 		if (started.provider === null || started.parts === null) {
 			// A clean failure costs nothing. A timeout may have done the work, so it is charged in full.
 			finish({ status: "error", attempts, ...(!started.sawTimeout && { cost: 0 }) }, null, null);
-			return refuse(502, "all_providers_failed", "No provider could answer.");
+			return started.isRefused
+				? refuse(400, "request_refused", "The provider did not accept this request.")
+				: refuse(502, "all_providers_failed", "No provider could answer.");
 		}
 		parts = started.parts;
 		provider = started.provider.name;
@@ -207,20 +224,26 @@ export async function chat(
 	if (!stream) {
 		let text = "";
 		let usage: Usage | null = null;
+		let reason: Finish = "stop";
 		try {
 			for await (const part of parts) {
 				if ("text" in part) {
 					text += part.text;
+				} else if ("finish" in part) {
+					reason = part.finish;
 				} else {
 					usage = part.usage;
 				}
 			}
 		} catch {
-			finish({ status: "error", provider, attempts }, usage, answeredBy);
+			// Counts sent so far may be too low, so an unfinished answer is charged in full.
+			finish({ status: "error", provider, attempts }, null, answeredBy);
 			return refuse(502, "provider_stopped", "The provider stopped in the middle of its answer.");
 		}
 		finish({ ...good, ...(hit !== null && { cost: 0 }) }, usage, answeredBy);
-		keep(text);
+		if (reason === "stop") {
+			keep(text);
+		}
 		return Response.json(
 			{
 				id: `chatcmpl-${id}`,
@@ -228,7 +251,7 @@ export async function chat(
 				created,
 				model,
 				choices: [
-					{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" },
+					{ index: 0, message: { role: "assistant", content: text }, finish_reason: reason },
 				],
 				usage: {
 					prompt_tokens: usage?.input ?? 0,
@@ -254,26 +277,33 @@ export async function chat(
 	const iterator = parts[Symbol.asyncIterator]();
 	let text = "";
 	let usage: Usage | null = null;
+	let ending: Finish = "stop";
 	const body = new ReadableStream<Uint8Array>({
 		async pull(controller) {
 			try {
 				const next = await iterator.next();
 				if (next.done) {
-					controller.enqueue(chunk({ delta: {}, finish: "stop" }));
+					controller.enqueue(chunk({ delta: {}, finish: ending }));
 					controller.enqueue(send("[DONE]"));
 					controller.close();
 					finish({ ...good, ...(hit !== null && { cost: 0 }) }, usage, answeredBy);
-					keep(text);
+					if (ending === "stop") {
+						keep(text);
+					}
 				} else if ("text" in next.value) {
 					text += next.value.text;
 					controller.enqueue(chunk({ delta: { content: next.value.text }, finish: null }));
+				} else if ("finish" in next.value) {
+					ending = next.value.finish;
+					controller.enqueue(new Uint8Array());
 				} else {
 					usage = next.value.usage;
 					controller.enqueue(new Uint8Array());
 				}
 			} catch {
 				// The first token is already out, so switching provider would mix two answers.
-				finish({ status: "error", provider, attempts }, usage, answeredBy);
+				// Counts sent so far may be too low, so an unfinished answer is charged in full.
+				finish({ status: "error", provider, attempts }, null, answeredBy);
 				controller.enqueue(
 					send({
 						error: {
@@ -286,7 +316,8 @@ export async function chat(
 			}
 		},
 		cancel() {
-			finish({ status: "error", provider, attempts }, usage, answeredBy);
+			// Counts sent so far may be too low, so an unfinished answer is charged in full.
+			finish({ status: "error", provider, attempts }, null, answeredBy);
 			abort.abort(new Error("The client closed the connection"));
 		},
 	});

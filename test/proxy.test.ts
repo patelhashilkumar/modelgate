@@ -1,5 +1,7 @@
+import { runInDurableObject } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vite-plus/test";
+import { sha256 } from "../src/hash.ts";
 import { price, rupees } from "../src/prices.ts";
 import { maxCost, toTokensUpperBound } from "../src/proxy.ts";
 
@@ -176,6 +178,39 @@ describe("refusals", () => {
 		const response = await chat(key, { max_tokens: 4000 });
 		expect(response.status).toBe(429);
 		expect(await error(response)).toMatchObject({ code: "budget_exceeded" });
+	});
+
+	it("refuses options it would have to drop, and takes the newer name for max_tokens", async () => {
+		const { key } = await newKey();
+		const refused = await chat(key, { tools: [] });
+		expect(refused.status).toBe(400);
+		expect((await error(refused)).message).toContain("tools");
+		const over = await chat(key, { max_tokens: undefined, max_completion_tokens: 4000 });
+		expect(over.status).toBe(429); // 4000 tokens do not fit this budget, so the number was used
+	});
+
+	it("leaves nothing stored for a made-up key", async () => {
+		const madeUp = `mg_demo_${"a".repeat(36)}`;
+		expect((await chat(madeUp)).status).toBe(401);
+		const stub = exports.BudgetLedger.getByName(await sha256(madeUp));
+		const tables = await runInDurableObject(stub, (_object, state) =>
+			state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name = 'account'").toArray(),
+		);
+		expect(tables).toEqual([]);
+	});
+
+	it("limits the demo keys of one visitor, and of everyone", async () => {
+		const gate = exports.DemoGate.getByName(crypto.randomUUID());
+		const take = (visitor: string, day = "2027-01-01") => gate.take(day, visitor, 5, 2);
+		expect([
+			await take("a"),
+			await take("a"),
+			await take("a"),
+			await take("b"),
+			await take("c"),
+		]).toEqual([true, true, false, true, true]);
+		expect([await take("d"), await take("e")]).toEqual([true, false]);
+		expect(await take("a", "2027-01-02")).toBe(true);
 	});
 
 	it("refuses bad and oversized requests", async () => {

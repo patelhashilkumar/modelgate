@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { Breaker, start } from "../src/failover.ts";
 import type { ChatRequest, Part, Provider } from "../src/providers/types.ts";
+import { RequestRefused } from "../src/providers/types.ts";
 
 const request: ChatRequest = { messages: [{ role: "user", content: "hi" }], max_tokens: 5 };
 
@@ -117,4 +118,39 @@ describe("circuit breaker", () => {
 		breaker.failed("a");
 		expect(breaker.isOpen("a")).toBe(false);
 	});
+});
+
+describe("a request that the provider refuses", () => {
+	it("is not tried again and does not rest the provider for others", async () => {
+		const calls: Array<string> = [];
+		const options = setup();
+		const bad = [new RequestRefused("400")];
+		for (let i = 0; i < 5; i += 1) {
+			const result = await start(
+				[provider("a", bad, calls), provider("b", bad, calls)],
+				request,
+				options,
+			);
+			expect(result).toMatchObject({ provider: null, attempts: 2, isRefused: true });
+		}
+		const next = await start([provider("a", good)], request, options);
+		expect(next.provider?.name).toBe("a");
+	});
+
+	it("still goes to the next provider", async () => {
+		const result = await start(
+			[provider("a", [new RequestRefused("413")]), provider("b", good)],
+			request,
+			setup(),
+		);
+		expect(result.provider?.name).toBe("b");
+	});
+});
+
+it("stops a provider that goes quiet in the middle of its answer", async () => {
+	const result = await start([provider("a", [{ text: "half" }, "hang"])], request, {
+		...setup(),
+		idleMs: 20,
+	});
+	await expect(read(result.parts!)).rejects.toThrow("quiet");
 });

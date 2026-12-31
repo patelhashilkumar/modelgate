@@ -1,10 +1,13 @@
 /** Keeps answering when a provider fails, but only until the first token has been sent. */
 import type { ChatRequest, Part, Provider } from "./providers/types.ts";
+import { RequestRefused } from "./providers/types.ts";
 
 const TRIES = 2;
 const FAILURES_TO_OPEN = 3;
 const REST_MS = 30_000;
 const MAX_DELAY_MS = 200;
+/** The longest silence allowed in the middle of an answer. */
+const IDLE_MS = 30_000;
 
 /** Rests a provider that keeps failing, then lets one call through to see if it has recovered. */
 export class Breaker {
@@ -43,6 +46,7 @@ export type StartOptions = {
 	timeoutMs: number;
 	breaker: Breaker;
 	signal: AbortSignal;
+	idleMs?: number;
 	sleep?: (ms: number) => Promise<void>;
 	random?: () => number;
 	/** Separates one demo visitor's broken provider from everyone else's. */
@@ -55,16 +59,39 @@ export type Started = {
 	attempts: number;
 	/** A provider that timed out may still have done the work. */
 	sawTimeout: boolean;
+	/** Every provider that was asked refused the request itself. */
+	isRefused: boolean;
 };
 
-async function* rejoin(first: Part, rest: AsyncIterator<Part>): AsyncGenerator<Part> {
+/** Gives back the first part and the rest, and stops a provider that goes quiet in the middle. */
+async function* rejoin(
+	first: Part,
+	rest: AsyncIterator<Part>,
+	stop: AbortController,
+	idleMs: number,
+): AsyncGenerator<Part> {
+	const nextInTime = async () => {
+		const { promise, reject } = Promise.withResolvers<never>();
+		const timer = setTimeout(() => {
+			const error = new Error("the provider went quiet");
+			stop.abort(error);
+			reject(error);
+		}, idleMs);
+		try {
+			return await Promise.race([rest.next(), promise]);
+		} finally {
+			clearTimeout(timer);
+		}
+	};
+
 	try {
 		yield first;
-		for (let next = await rest.next(); !next.done; next = await rest.next()) {
+		for (let next = await nextInTime(); !next.done; next = await nextInTime()) {
 			yield next.value;
 		}
 	} finally {
-		await rest.return?.();
+		// A provider that is stuck may never answer this, so it is not waited for.
+		void rest.return?.()?.catch(() => null);
 	}
 }
 
@@ -77,11 +104,15 @@ export async function start(
 	const sleep = options.sleep ?? ((ms: number) => scheduler.wait(ms));
 	let attempts = 0;
 	let sawTimeout = false;
+	let refusals = 0;
+	let asked = 0;
 
 	for (const provider of providers) {
 		const name = `${scope}${provider.name}`;
+		asked += breaker.isOpen(name) ? 0 : 1;
 		const tries = breaker.isOnTrial(name) ? 1 : TRIES;
-		for (let attempt = 0; attempt < tries && !breaker.isOpen(name); attempt += 1) {
+		let isRefused = false;
+		for (let attempt = 0; attempt < tries && !breaker.isOpen(name) && !isRefused; attempt += 1) {
 			if (attempt > 0) {
 				await sleep(random() * MAX_DELAY_MS);
 			}
@@ -99,16 +130,35 @@ export async function start(
 					throw new Error(`${provider.name} sent an empty answer`);
 				}
 				breaker.succeeded(name);
-				return { provider, parts: rejoin(first.value, parts), attempts, sawTimeout };
+				return {
+					provider,
+					parts: rejoin(first.value, parts, stop, options.idleMs ?? IDLE_MS),
+					attempts,
+					sawTimeout,
+					isRefused: false,
+				};
 			} catch (error) {
 				if (signal.aborted) {
 					throw error;
 				}
-				breaker.failed(name);
+				// A refused request goes straight to the next provider, which may accept it.
+				// oxlint-disable-next-line @nkzw/no-instanceof -- the class is ours and never crosses a boundary
+				isRefused = error instanceof RequestRefused;
+				if (isRefused) {
+					refusals += 1;
+				} else {
+					breaker.failed(name);
+				}
 			} finally {
 				clearTimeout(timer);
 			}
 		}
 	}
-	return { provider: null, parts: null, attempts, sawTimeout };
+	return {
+		provider: null,
+		parts: null,
+		attempts,
+		sawTimeout,
+		isRefused: asked > 0 && refusals === asked,
+	};
 }

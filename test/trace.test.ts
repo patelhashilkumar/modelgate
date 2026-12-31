@@ -44,3 +44,23 @@ it("reads an OpenAI-style stream, even when it is cut in odd places", async () =
 	for await (const part of openAiParts(body)) parts.push(part);
 	expect(parts).toEqual([{ text: "नम" }, { text: "स्ते" }, { usage: { input: 3, output: 2 } }]);
 });
+
+async function readWire(wire: string) {
+	const parts = [];
+	for await (const part of openAiParts(new Response(wire).body!)) parts.push(part);
+	return parts;
+}
+
+it("says when an answer was cut at max_tokens", async () => {
+	expect(
+		await readWire('data: {"choices":[{"delta":{"content":"a"},"finish_reason":"length"}]}\n\n'),
+	).toEqual([{ text: "a" }, { finish: "length" }]);
+});
+
+it("does not take half an answer for a whole one", async () => {
+	const start = 'data: {"choices":[{"delta":{"content":"half"}}]}\n\n';
+	await expect(readWire(start)).rejects.toThrow("cut off");
+	await expect(
+		readWire(`${start}data: {"error":{"message":"overloaded"}}\n\ndata: [DONE]\n\n`),
+	).rejects.toThrow("error");
+});
