@@ -1,0 +1,17 @@
+{
+  "machine": "AMD Ryzen 9 7940HS w/ Radeon 780M Graphics, win32, everything on one computer",
+  "note": "empty_request_ms is the local dev server answering /health, which does no work",
+  "calls": 200,
+  "median": {
+    "direct_ms": 0.8,
+    "empty_request_ms": 22.8,
+    "modelgate_ms": 37.3,
+    "added_ms": 36.5
+  },
+  "p95": {
+    "direct_ms": 1,
+    "empty_request_ms": 29,
+    "modelgate_ms": 45,
+    "added_ms": 44
+  }
+}

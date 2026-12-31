@@ -1,0 +1,5 @@
+{
+  "requests": 100,
+  "served_while_provider_a_was_down": 100,
+  "failed": 0
+}

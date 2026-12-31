@@ -1,0 +1,196 @@
+:root {
+	color-scheme: light dark;
+	--page: #f4f3ef;
+	--ink: #1b1d1f;
+	--soft: #5d6167;
+	--card: #fffefb;
+	--line: #d9d6cc;
+	--spent: #b4431f;
+	--held: #e2a33b;
+	--free: #dfe6df;
+	--act: #1b1d1f;
+	--act-ink: #fff;
+	--good: #1f7a4d;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--page: #141617;
+		--ink: #ecebe6;
+		--soft: #a0a4a9;
+		--card: #1d2021;
+		--line: #34383a;
+		--spent: #e2683f;
+		--held: #d9a441;
+		--free: #2b3330;
+		--act: #ecebe6;
+		--act-ink: #141617;
+		--good: #5cc391;
+	}
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	background: var(--page);
+	color: var(--ink);
+	font:
+		1rem/1.55 system-ui,
+		sans-serif;
+}
+main {
+	max-width: 60rem;
+	margin: 0 auto;
+	padding: 2.25rem 1.1rem 3rem;
+}
+h1 {
+	font-size: clamp(1.7rem, 5vw, 2.6rem);
+	line-height: 1.1;
+	letter-spacing: -0.025em;
+	margin: 0 0 0.6rem;
+	max-width: 18ch;
+}
+h2 {
+	font-size: 1.05rem;
+	margin: 0 0 0.6rem;
+}
+p {
+	margin: 0 0 0.8rem;
+	max-width: 62ch;
+}
+.soft {
+	color: var(--soft);
+}
+.panel {
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 0.5rem;
+	padding: 1.1rem;
+	margin-top: 1.2rem;
+}
+.bar {
+	display: flex;
+	height: 3.2rem;
+	border-radius: 0.3rem;
+	overflow: hidden;
+	background: var(--free);
+}
+.bar i {
+	display: block;
+	transition: width 0.15s linear;
+}
+.spent {
+	background: var(--spent);
+}
+.held {
+	background: var(--held);
+}
+.figures {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem 1.4rem;
+	margin-top: 0.6rem;
+	font-variant-numeric: tabular-nums;
+}
+.figures span::before {
+	content: "";
+	display: inline-block;
+	width: 0.7rem;
+	height: 0.7rem;
+	border-radius: 2px;
+	margin-right: 0.4rem;
+	background: var(--dot);
+}
+.controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.7rem;
+	align-items: center;
+	margin-top: 1.1rem;
+}
+button {
+	font: inherit;
+	font-weight: 600;
+	min-height: 2.75rem;
+	padding: 0.5rem 1.1rem;
+	border-radius: 0.4rem;
+	border: 1px solid var(--act);
+	background: var(--act);
+	color: var(--act-ink);
+	cursor: pointer;
+}
+button.plain {
+	background: transparent;
+	color: var(--ink);
+	border-color: var(--line);
+}
+button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+:focus-visible {
+	outline: 3px solid var(--held);
+	outline-offset: 2px;
+}
+label {
+	display: inline-flex;
+	gap: 0.5rem;
+	align-items: center;
+	min-height: 2.75rem;
+}
+input[type="checkbox"] {
+	width: 1.2rem;
+	height: 1.2rem;
+}
+.verdict {
+	font-size: 1.15rem;
+	font-weight: 600;
+	margin: 1rem 0 0;
+}
+.verdict.good {
+	color: var(--good);
+}
+.dots {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(0.8rem, 1fr));
+	gap: 3px;
+	margin-top: 1rem;
+}
+.dots i {
+	aspect-ratio: 1;
+	border-radius: 2px;
+	background: var(--free);
+}
+.dots .ok {
+	background: var(--good);
+}
+.dots .no {
+	background: transparent;
+	border: 1px solid var(--soft);
+}
+.scroll {
+	overflow-x: auto;
+}
+table {
+	border-collapse: collapse;
+	width: 100%;
+	font-size: 0.9rem;
+	font-variant-numeric: tabular-nums;
+}
+th,
+td {
+	text-align: left;
+	padding: 0.35rem 0.9rem 0.35rem 0;
+	border-bottom: 1px solid var(--line);
+	white-space: nowrap;
+}
+pre {
+	overflow-x: auto;
+	background: var(--page);
+	padding: 0.8rem;
+	border-radius: 0.3rem;
+	font-size: 0.85rem;
+}
+a {
+	color: inherit;
+}

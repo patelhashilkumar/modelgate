@@ -1,0 +1,58 @@
+{
+  "embedding_model": "all-minilm",
+  "pairs": "100 with the same meaning, 100 traps that need different answers",
+  "thresholds": [
+    {
+      "threshold": 0.8,
+      "useful_hits_of_100": 45,
+      "wrong_answers_of_100": 80
+    },
+    {
+      "threshold": 0.85,
+      "useful_hits_of_100": 30,
+      "wrong_answers_of_100": 68
+    },
+    {
+      "threshold": 0.9,
+      "useful_hits_of_100": 15,
+      "wrong_answers_of_100": 50
+    },
+    {
+      "threshold": 0.95,
+      "useful_hits_of_100": 3,
+      "wrong_answers_of_100": 27
+    }
+  ],
+  "examples": [
+    {
+      "a": "What is the train fare from Surat to Mumbai?",
+      "b": "What is the train fare from Mumbai to Surat?",
+      "same": false,
+      "likeness": 0.998
+    },
+    {
+      "a": "What is the train fare from Chennai to Madurai?",
+      "b": "What is the train fare from Madurai to Chennai?",
+      "same": false,
+      "likeness": 0.998
+    },
+    {
+      "a": "What is the train fare from Bhopal to Indore?",
+      "b": "What is the train fare from Indore to Bhopal?",
+      "same": false,
+      "likeness": 0.996
+    },
+    {
+      "a": "What is the train fare from Amritsar to Delhi?",
+      "b": "What is the train fare from Delhi to Amritsar?",
+      "same": false,
+      "likeness": 0.994
+    },
+    {
+      "a": "Convert 10 kg to pounds.",
+      "b": "Convert 10 pounds to kg.",
+      "same": false,
+      "likeness": 0.988
+    }
+  ]
+}

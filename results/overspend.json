@@ -1,0 +1,12 @@
+{
+  "parallel_calls": 200,
+  "budget_calls": 10,
+  "simple_counter": {
+    "accepted": 200,
+    "spent_calls": 200
+  },
+  "modelgate": {
+    "accepted": 10,
+    "spent_calls": 10
+  }
+}
