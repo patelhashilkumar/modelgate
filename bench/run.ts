@@ -76,7 +76,7 @@ try {
 	if (!made.ok) {
 		throw new Error(`The local gateway did not make a key: HTTP ${made.status}`);
 	}
-	const { key } = await made.json();
+	const { key }: any = await made.json();
 	const time = async (url: string, body: object) => {
 		const start = performance.now();
 		const response = await post(url, key, body);
@@ -118,7 +118,7 @@ try {
 		p95: both(0.95),
 	});
 
-	const demo = await (await post(`${GATE}/demo/key`, "", { calls: 100 })).json();
+	const demo: any = await (await post(`${GATE}/demo/key`, "", { calls: 100 })).json();
 	const statuses: Array<string> = [];
 	for (let i = 0; i < 100; i += 1) {
 		const response = await post(
@@ -156,7 +156,8 @@ const embed = async (input: Array<string>): Promise<Array<Array<number>>> => {
 	if (!response.ok) {
 		throw new Error(`Run "ollama pull ${MODEL}" first`);
 	}
-	return (await response.json()).embeddings;
+	const body: any = await response.json();
+	return body.embeddings;
 };
 const [left, right] = [await embed(pairs.map(({ a }) => a)), await embed(pairs.map(({ b }) => b))];
 const likeness = left.map((a, i) => a.reduce((sum, value, n) => sum + value * right[i]![n]!, 0));

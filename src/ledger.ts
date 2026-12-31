@@ -161,6 +161,7 @@ export class Ledger {
 			.exec<{ body: string }>("SELECT body FROM events ORDER BY n DESC")
 			.toArray()
 			.map(({ body }) => {
+				// oxlint-disable-next-line typescript/no-unsafe-assignment -- addEvent wrote this text
 				const event: CallEvent = JSON.parse(body);
 				return event;
 			});
