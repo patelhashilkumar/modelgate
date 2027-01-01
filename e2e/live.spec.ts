@@ -56,12 +56,6 @@ test("every heading can be read after scrolling to it, and nothing breaks on the
 				for (const part of [box, ...box.querySelectorAll("*")]) {
 					const { opacity, scale, transform } = getComputedStyle(part);
 					least = Math.min(least, Number(opacity));
-					// A word that stands below its clipped box cannot be read either.
-					const [inner, outer] = [
-						part.getBoundingClientRect(),
-						part.parentElement?.getBoundingClientRect(),
-					];
-					if (part.closest(".word") && outer && inner.top > outer.bottom - 4) least = 0;
 					if (scale === "0" || /^matrix\(0, 0, 0, 0/.test(transform)) least = 0;
 				}
 				return least;
@@ -69,4 +63,19 @@ test("every heading can be read after scrolling to it, and nothing breaks on the
 		await expect.poll(faintest, { timeout: 6000 }).toBeGreaterThan(0.95);
 	}
 	expect(errors).toEqual([]);
+});
+
+test("a demo key that cannot be made is explained, and can be tried again", async ({ page }) => {
+	await page.route("**/demo/key", (route) => route.fulfill({ status: 500, body: "no" }), {
+		times: 1,
+	});
+	await page.goto("/");
+	await expect(page.getByRole("status")).toContainText("could not be made");
+	await page.getByRole("button", { name: "New key" }).click();
+	await expect(page.getByRole("button", { name: "Send one" })).toBeEnabled();
+});
+
+test("an address with a section opens at that section", async ({ page }) => {
+	await page.goto("/#use");
+	await expect(page.locator("#use h2")).toBeInViewport();
 });

@@ -11,7 +11,7 @@
 <a href="https://github.com/patelhashilkumar/modelgate/actions/workflows/ci-deploy.yml"><img alt="Tests" src="https://github.com/patelhashilkumar/modelgate/actions/workflows/ci-deploy.yml/badge.svg"></a>
 <img alt="API: OpenAI compatible" src="https://img.shields.io/badge/API-OpenAI%20compatible-1f3dff">
 <img alt="built with: Durable Objects" src="https://img.shields.io/badge/built%20with-Durable%20Objects-1f3dff">
-<img alt="tests: 50" src="https://img.shields.io/badge/tests-50-1f3dff">
+<img alt="tests: 53" src="https://img.shields.io/badge/tests-53-1f3dff">
 <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-555">
 
 <a href="#results">Results</a> &nbsp;•&nbsp; <a href="#how-it-works">How it works</a> &nbsp;•&nbsp; <a href="#what-fails">What fails</a> &nbsp;•&nbsp; <a href="#run-it">Run it</a>

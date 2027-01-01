@@ -101,27 +101,30 @@ describe("chat completions", () => {
 		});
 	});
 
-	it("never overspends with 200 parallel requests", async () => {
-		const { key, limit } = await newKey(10);
-		const responses = await Promise.all(
-			Array.from({ length: 200 }, (_, i) =>
-				chat(
-					key,
-					{ messages: [{ role: "user", content: `Say hello ${i}` }], max_tokens: 50 },
-					{ "x-demo": "full-price" },
+	it.each(["full-price", "break-a"])(
+		"never overspends with 200 parallel requests (%s)",
+		async (demo) => {
+			const { key, limit } = await newKey(10);
+			const responses = await Promise.all(
+				Array.from({ length: 200 }, (_, i) =>
+					chat(
+						key,
+						{ messages: [{ role: "user", content: `Say hello ${i}` }], max_tokens: 50 },
+						{ "x-demo": demo },
+					),
 				),
-			),
-		);
-		const accepted = responses.filter((response) => response.status === 200).length;
-		expect(responses.filter((response) => response.status === 429)).toHaveLength(200 - accepted);
-		await vi.waitFor(async () => {
-			const { balance } = await usage(key);
-			expect(balance.reserved).toBe(0);
-			expect(balance.spent).toBeLessThanOrEqual(limit);
-		});
-		expect(accepted).toBeGreaterThanOrEqual(9);
-		expect(accepted).toBeLessThanOrEqual(10);
-	});
+			);
+			const accepted = responses.filter((response) => response.status === 200).length;
+			expect(responses.filter((response) => response.status === 429)).toHaveLength(200 - accepted);
+			await vi.waitFor(async () => {
+				const { balance } = await usage(key);
+				expect(balance.reserved).toBe(0);
+				expect(balance.spent).toBeLessThanOrEqual(limit);
+			});
+			expect(accepted).toBeGreaterThanOrEqual(9);
+			expect(accepted).toBeLessThanOrEqual(10);
+		},
+	);
 
 	it("charges the full reservation when the provider gives no token count", async () => {
 		const { key } = await newKey();

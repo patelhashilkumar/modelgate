@@ -4,6 +4,8 @@ import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import "@fontsource-variable/instrument-sans/wdth.css";
 import "./style.css";
 import { Flow } from "./flow.ts";
+import type { Shot } from "./shots.ts";
+import { isTooFast, readShot, TOO_FAST } from "./shots.ts";
 import { Ledger, Overrun, Rise, Snippets, useSmoothScroll } from "./parts.tsx";
 
 const CALLS = 10;
@@ -24,7 +26,6 @@ type State = {
 	balance: { limit: number; spent: number; reserved: number };
 	events: Array<CallEvent>;
 };
-type Shot = "waiting" | "ok" | "no" | "error";
 
 const paise = (micro: number) => `${(micro / 10_000).toFixed(2)} p`;
 
@@ -34,6 +35,7 @@ async function watch(key: string, signal: AbortSignal, onState: (state: State) =
 		headers: { authorization: `Bearer ${key}` },
 		signal,
 	});
+	if (!response.ok) throw new Error("no balance");
 	const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
 	let rest = "";
 	for (let next = await reader?.read(); next && !next.done; next = await reader?.read()) {
@@ -54,6 +56,7 @@ function App() {
 	const [broken, setBroken] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [problem, setProblem] = useState("");
+	const [isBlind, setIsBlind] = useState(false); // the live balance cannot be read
 	const started = useRef(false);
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const flow = useRef<Flow | null>(null);
@@ -72,19 +75,22 @@ function App() {
 		setShots([]);
 		setProblem("");
 		flow.current?.reset();
-		const response = await fetch("/demo/key", {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify({ calls: CALLS }),
-		});
-		const body = await response.json();
-		if (!response.ok) {
-			setProblem(body.error.message);
-			return "";
+		setBusy(true); // the old key must not be used while the new one is on its way
+		try {
+			const response = await fetch("/demo/key", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ calls: CALLS }),
+			});
+			const body = await response.json();
+			if (response.ok) {
+				setState({ balance: { limit: body.limit, spent: 0, reserved: 0 }, events: [] });
+				setKey(body.key);
+			} else setProblem(body.error.message);
+		} catch {
+			setProblem("The demo key could not be made. Press “New key” to try again.");
 		}
-		setState({ balance: { limit: body.limit, spent: 0, reserved: 0 }, events: [] });
-		setKey(body.key);
-		return body.key as string;
+		setBusy(false);
 	}, []);
 
 	useEffect(() => {
@@ -102,7 +108,10 @@ function App() {
 		const follow = async () => {
 			while (!stop.signal.aborted) {
 				if (!document.hidden) {
-					await watch(key, stop.signal, setState).catch(() => null);
+					await watch(key, stop.signal, (next) => {
+						setState(next);
+						setIsBlind(false);
+					}).catch(() => stop.signal.aborted || setIsBlind(true));
 				}
 				await new Promise((done) => {
 					setTimeout(done, RETRY_MS);
@@ -133,8 +142,9 @@ function App() {
 						max_tokens: 50,
 					}),
 				}).catch(() => null);
-				await response?.text().catch(() => "");
-				const shot: Shot = response?.ok ? "ok" : response?.status === 429 ? "no" : "error";
+				const body = (await response?.text().catch(() => "")) ?? "";
+				const shot = readShot(response?.ok ?? false, body);
+				if (isTooFast(body)) setProblem(TOO_FAST);
 				flow.current?.settle(i, shot);
 				setShots((old) => old.map((value, n) => (n === i ? shot : value)));
 			}),
@@ -257,7 +267,7 @@ const answer = await client.chat.completions.create({
 								(busy
 									? "Sending…"
 									: finished
-										? `${count("ok")} answered, ${count("no")} refused${count("error") > 0 ? `, ${count("error")} failed` : ""}. Spent ${paise(spent)} of ${paise(limit)}.`
+										? `${count("ok")} answered, ${count("no")} refused${count("error") > 0 ? `, ${count("error")} failed` : ""}. ${isBlind ? "The live balance cannot be read right now." : `Spent ${paise(spent)} of ${paise(limit)}.`}`
 										: `This key can afford exactly ${CALLS} calls.`)}
 						</p>
 						<div>

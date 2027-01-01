@@ -28,7 +28,8 @@ export function providersFor(
 	fullInput: number,
 ): Array<Provider> {
 	if (model === FAKE_MODEL) {
-		const mode = isFakeMode(demo) ? demo : "normal";
+		// With a broken provider the other one still charges the full price, so that the budget fits the same 10 calls.
+		const mode = isFakeMode(demo) ? demo : demo === "break-a" ? "full-price" : "normal";
 		return [
 			fake("fake-a", demo === "break-a" ? "broken" : mode, fullInput),
 			fake("fake-b", mode, fullInput),

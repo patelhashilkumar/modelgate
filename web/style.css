@@ -533,15 +533,18 @@ pre .changed {
 }
 
 .cost {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-	gap: 2.4rem 4rem;
 	padding-bottom: var(--gap);
 }
-.cost dl > div + div {
-	margin-top: 2rem;
-	padding-top: 2rem;
-	border-top: 1px solid #c8cdd7;
+.cost dl {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1rem;
+	margin-top: clamp(2.2rem, 5vw, 3.8rem);
+}
+.cost dl > div {
+	padding: clamp(1.4rem, 2.4vw, 2.2rem);
+	border-radius: 1.4rem;
+	background: #fff;
 }
 .cost dt {
 	font-size: 1.45rem;
@@ -580,7 +583,7 @@ footer {
 	.hero,
 	.intro,
 	.down,
-	.cost,
+	.cost dl,
 	.result {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -589,6 +592,21 @@ footer {
 	}
 }
 @media (max-width: 40rem) {
+	.money .charged span {
+		padding: 0.9rem 0.5rem;
+		writing-mode: vertical-rl;
+	}
+	.money .free span {
+		padding-inline: 0.8rem;
+		white-space: normal;
+	}
+	.tabs button {
+		padding-inline: clamp(0.5rem, 2.6vw, 1.1rem);
+	}
+	.tabs {
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
 	.top nav a:nth-child(-n + 2) {
 		display: none;
 	}

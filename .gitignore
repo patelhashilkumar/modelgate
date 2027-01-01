@@ -15,5 +15,3 @@ test-results/
 playwright-report/
 *.log
 .DS_Store
-scripts/scene/out/
-scripts/scene/venv/

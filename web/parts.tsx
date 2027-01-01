@@ -8,6 +8,10 @@ const OUT = [0.22, 1, 0.36, 1] as const;
 
 export function useSmoothScroll() {
 	const isStill = useReducedMotion();
+	// The browser looked for the section in the address before React had drawn it.
+	useEffect(() => {
+		document.getElementById(location.hash.slice(1))?.scrollIntoView();
+	}, []);
 	useEffect(() => {
 		if (isStill) return undefined;
 		const lenis = new Lenis({
