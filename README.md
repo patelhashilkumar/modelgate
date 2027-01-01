@@ -1,17 +1,17 @@
 <div align="center">
 
-<a href="https://modelgate.your-people.workers.dev"><img src="docs/demo.gif" width="800" alt="200 steel balls, one for each request, rush at a huge steel ring. Exactly 10 get through, and the ring turns red"></a>
+<a href="https://modelgate.your-people.workers.dev"><img src="docs/demo.gif" width="800" alt="200 dots, one for each real request, press against a limit. Exactly 10 get through and the rest bounce back"></a>
 
 # ModelGate
 
 **A gateway for AI models that holds each key to an exact budget, even when hundreds of requests arrive at once.**
 
-<a href="https://modelgate.your-people.workers.dev"><img alt="Open the live site" src="https://img.shields.io/badge/live_site-open-3a4a66?style=for-the-badge"></a>
+<a href="https://modelgate.your-people.workers.dev"><img alt="Open the live site" src="https://img.shields.io/badge/live_site-open-1f3dff?style=for-the-badge"></a>
 
 <a href="https://github.com/patelhashilkumar/modelgate/actions/workflows/ci-deploy.yml"><img alt="Tests" src="https://github.com/patelhashilkumar/modelgate/actions/workflows/ci-deploy.yml/badge.svg"></a>
-<img alt="API: OpenAI compatible" src="https://img.shields.io/badge/API-OpenAI%20compatible-3a4a66">
-<img alt="built with: Durable Objects" src="https://img.shields.io/badge/built%20with-Durable%20Objects-3a4a66">
-<img alt="tests: 48" src="https://img.shields.io/badge/tests-48-3a4a66">
+<img alt="API: OpenAI compatible" src="https://img.shields.io/badge/API-OpenAI%20compatible-1f3dff">
+<img alt="built with: Durable Objects" src="https://img.shields.io/badge/built%20with-Durable%20Objects-1f3dff">
+<img alt="tests: 50" src="https://img.shields.io/badge/tests-50-1f3dff">
 <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-555">
 
 <a href="#results">Results</a> &nbsp;•&nbsp; <a href="#how-it-works">How it works</a> &nbsp;•&nbsp; <a href="#what-fails">What fails</a> &nbsp;•&nbsp; <a href="#run-it">Run it</a>
@@ -22,7 +22,7 @@
 | :---: | :---: | :---: |
 | parallel calls accepted, on a budget for 10 | accepted by a simple database counter | requests served while one provider was down |
 
-**Try it:** open the site and press "Fire 200 requests at once". Every ball is a real request, and only an accepted one gets through the ring.
+**Try it:** open the site and press "Fire 200 requests at once". Every dot is a real request, and only an accepted one gets past the limit.
 
 [Cloudflare's AI Gateway](https://developers.cloudflare.com/ai-gateway/features/policies/) says its budgets "can be exceeded slightly", because it records a cost only after the call has finished. ModelGate solves that one problem.
 
@@ -74,7 +74,7 @@ Spans go to any OpenTelemetry viewer when `OTLP_URL` is set. The names follow th
 | Folder | What is in it |
 | --- | --- |
 | [`src/`](src) | The gateway. `ledger.ts` keeps the budget |
-| [`web/`](web) | The demo page. `gate.ts` lights the steel ring and draws the balls |
+| [`web/`](web) | The demo page. `flow.ts` draws the requests |
 | [`bench/`](bench) | The measurements |
 | [`test/`](test) | Tests, some with random orders of calls |
 | [`results/`](results) | Every number in this file |
@@ -88,7 +88,7 @@ Spans go to any OpenTelemetry viewer when `OTLP_URL` is set. The names follow th
 
 MIT licence.
 
-Font: Saira by Omnibus-Type (OFL). The pictures on the page are made with [Blender](https://www.blender.org) by the script in [`scripts/scene/`](scripts/scene). 3D scene: [three.js](https://threejs.org) (MIT). Movement: [Motion](https://motion.dev) and smooth scrolling by [Lenis](https://github.com/darkroomengineering/lenis) (both MIT).
+Font: Instrument Sans by Rodrigo Fuenzalida and Jordan Egstad (OFL). Movement: [Motion](https://motion.dev) and smooth scrolling by [Lenis](https://github.com/darkroomengineering/lenis) (both MIT).
 
 ---
 

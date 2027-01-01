@@ -1,24 +1,15 @@
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/saira/wdth.css";
-import "./style.css";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import type { Gate } from "./gate.ts";
-import {
-	Count,
-	Crowd,
-	Decode,
-	Magnet,
-	Plate,
-	Purse,
-	Queue,
-	Rise,
-	useSmoothScroll,
-} from "./moving.tsx";
+import "@fontsource-variable/instrument-sans/wdth.css";
+import "./style.css";
+import { Flow } from "./flow.ts";
+import { Ledger, Overrun, Rise, Snippets, useSmoothScroll } from "./parts.tsx";
 
 const CALLS = 10;
 const PARALLEL = 200;
 const RETRY_MS = 1500;
+const SHOWN = 5;
 const MORE = ["FundFacts", "OrderTuner", "BolSeva", "DemandOps", "InjectLab", "SignBridge"];
 
 type CallEvent = {
@@ -63,30 +54,24 @@ function App() {
 	const [broken, setBroken] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [problem, setProblem] = useState("");
-	const [isFlat, setIsFlat] = useState(false);
 	const started = useRef(false);
-	const stage = useRef<HTMLDivElement>(null);
-	const gate = useRef<Gate | null>(null);
+	const canvas = useRef<HTMLCanvasElement>(null);
+	const flow = useRef<Flow | null>(null);
 
 	useEffect(() => {
-		let isGone = false;
-		void import("./gate.ts")
-			.then((scene) => {
-				if (!isGone && stage.current) gate.current = new scene.Gate(stage.current);
-			})
-			// Without 3D graphics, a flat grid of dots shows the same thing.
-			.catch(() => setIsFlat(true));
+		if (!canvas.current) return undefined;
+		const picture = new Flow(canvas.current, PARALLEL, CALLS);
+		flow.current = picture;
 		return () => {
-			isGone = true;
-			gate.current?.dispose();
-			gate.current = null;
+			picture.dispose();
+			flow.current = null;
 		};
 	}, []);
 
 	const fresh = useCallback(async () => {
 		setShots([]);
 		setProblem("");
-		gate.current?.reset();
+		flow.current?.reset();
 		const response = await fetch("/demo/key", {
 			method: "POST",
 			headers: { "content-type": "application/json" },
@@ -132,7 +117,7 @@ function App() {
 		setBusy(true);
 		setProblem("");
 		setShots(Array.from({ length: count }, () => "waiting"));
-		gate.current?.fire(count);
+		flow.current?.fire(count);
 		await Promise.all(
 			Array.from({ length: count }, async (_, i) => {
 				const response = await fetch("/v1/chat/completions", {
@@ -150,7 +135,7 @@ function App() {
 				}).catch(() => null);
 				await response?.text().catch(() => "");
 				const shot: Shot = response?.ok ? "ok" : response?.status === 429 ? "no" : "error";
-				gate.current?.settle(i, shot);
+				flow.current?.settle(i, shot);
 				setShots((old) => old.map((value, n) => (n === i ? shot : value)));
 			}),
 		);
@@ -163,133 +148,137 @@ function App() {
 	const share = (value: number) => `${(value / limit) * 100}%`;
 	const finished = shots.length > 0 && !busy;
 
+	const address = `${location.origin}/v1`;
+	const code = [
+		{
+			name: "Python",
+			code: `from openai import OpenAI
+
+client = OpenAI(
+    base_url="${address}",  # modelgate
+    api_key="${key || "YOUR_KEY"}",
+)
+answer = client.chat.completions.create(
+    model="fake/small",
+    messages=[{"role": "user", "content": "Say hello"}],
+    max_tokens=50,
+)`,
+		},
+		{
+			name: "JavaScript",
+			code: `import OpenAI from "openai";
+
+const client = new OpenAI({
+  baseURL: "${address}", // modelgate
+  apiKey: "${key || "YOUR_KEY"}",
+});
+const answer = await client.chat.completions.create({
+  model: "fake/small",
+  messages: [{ role: "user", content: "Say hello" }],
+  max_tokens: 50,
+});`,
+		},
+		{
+			name: "curl",
+			code: `curl ${address}/chat/completions \\
+  -H "authorization: Bearer ${key || "YOUR_KEY"}" \\
+  -H "content-type: application/json" \\
+  -d '{"model":"fake/small","messages":[{"role":"user","content":"Say hello"}],"max_tokens":50}'`,
+		},
+	];
+
 	return (
 		<>
+			<header className="top">
+				<a className="brand" href="/">
+					<img src="/favicon.svg" alt="" width="26" height="26" />
+					ModelGate
+				</a>
+				<nav aria-label="Page">
+					<a href="#why">Why</a>
+					<a href="#how">How it works</a>
+					<a href="#use">Use it</a>
+					<a href="https://github.com/patelhashilkumar/modelgate">GitHub</a>
+				</nav>
+			</header>
 			<main>
+				<section className="hero">
+					<h1>A budget no AI app can overspend</h1>
+					<p>
+						ModelGate sits in front of AI models and holds each key to an exact limit, even when
+						hundreds of requests arrive at the same moment. Try to break it.
+					</p>
+				</section>
+
 				<section className="demo" aria-label="Demo">
-					<div className="stage" ref={stage} aria-hidden="true" />
-					<header className="top">
-						<a className="brand" href="/">
-							ModelGate
-						</a>
-						<nav aria-label="Page">
-							<a href="#results">Results</a>
-							<a href="#how">How it holds</a>
-							<a href="https://github.com/patelhashilkumar/modelgate">GitHub</a>
-						</nav>
-					</header>
-					<div className="desk">
-						<h1>
-							<Decode text="A budget no AI app can overspend" delay={0.4} />
-						</h1>
-						<Rise delay={0.9}>
-							<p className="about">
-								ModelGate sits in front of AI models and holds each key to an exact limit, even when
-								hundreds of requests arrive at the same moment. Try to break it.
-							</p>
-						</Rise>
-						<Rise delay={1.1}>
-							<div className="controls">
-								<Magnet
-									type="button"
-									disabled={busy || key === ""}
-									onClick={() => void send(PARALLEL)}
-								>
-									Fire {PARALLEL} requests at once
-								</Magnet>
-								<button
-									type="button"
-									className="plain"
-									disabled={busy || key === ""}
-									onClick={() => void send(1)}
-								>
-									Send one
-								</button>
-								<button
-									type="button"
-									className="plain"
-									disabled={busy}
-									onClick={() => void fresh()}
-								>
-									New key
-								</button>
-								<label>
-									<input
-										type="checkbox"
-										checked={broken}
-										onChange={(event) => setBroken(event.target.checked)}
-									/>
-									Break provider A
-								</label>
-							</div>
-							<p
-								className={
-									finished && spent <= limit && count("error") === 0 ? "verdict good" : "verdict"
-								}
-								role="status"
-							>
-								{problem ||
-									(busy
-										? "Sending…"
-										: finished
-											? `${count("ok")} answered, ${count("no")} refused${count("error") > 0 ? `, ${count("error")} failed` : ""}. Spent ${paise(spent)} of ${paise(limit)}.`
-											: `This key can afford exactly ${CALLS} calls.`)}
-							</p>
+					<div className="bar">
+						<button
+							type="button"
+							className="fire"
+							disabled={busy || key === ""}
+							onClick={() => void send(PARALLEL)}
+						>
+							Fire {PARALLEL} requests at once
+						</button>
+						<button
+							type="button"
+							className="plain"
+							disabled={busy || key === ""}
+							onClick={() => void send(1)}
+						>
+							Send one
+						</button>
+						<button type="button" className="plain" disabled={busy} onClick={() => void fresh()}>
+							New key
+						</button>
+						<label>
+							<input
+								type="checkbox"
+								checked={broken}
+								onChange={(event) => setBroken(event.target.checked)}
+							/>
+							Break provider A
+						</label>
+					</div>
+					<div className="stage">
+						<canvas ref={canvas} aria-hidden="true" />
+						<p className="tag asked">{PARALLEL} requests</p>
+						<p className="tag limit">The limit</p>
+						<p className="tag answered">Room for {CALLS}</p>
+					</div>
+					<div className="result">
+						<p
+							className={
+								finished && spent <= limit && count("error") === 0 ? "verdict good" : "verdict"
+							}
+							role="status"
+						>
+							{problem ||
+								(busy
+									? "Sending…"
+									: finished
+										? `${count("ok")} answered, ${count("no")} refused${count("error") > 0 ? `, ${count("error")} failed` : ""}. Spent ${paise(spent)} of ${paise(limit)}.`
+										: `This key can afford exactly ${CALLS} calls.`)}
+						</p>
+						<div>
 							<div
-								className="bar"
+								className="meter"
 								role="img"
 								aria-label={`${paise(spent)} spent and ${paise(reserved)} held, of ${paise(limit)}`}
 							>
 								<i className="spent" style={{ width: share(spent) }} />
 								<i className="held" style={{ width: share(reserved) }} />
 							</div>
-							<div className="figures">
-								<span className="is-spent">Spent {paise(spent)}</span>
-								<span className="is-held">Held {paise(reserved)}</span>
-								<span className="is-left">Left {paise(limit - spent - reserved)}</span>
-							</div>
-						</Rise>
-						{isFlat && (
-							<div className="dots" aria-hidden="true">
-								{shots.map((shot, i) => (
-									<i key={i} className={shot} />
-								))}
-							</div>
-						)}
+							<p className="figures">
+								<span>Spent {paise(spent)}</span>
+								<span>Held {paise(reserved)}</span>
+								<span>Left {paise(limit - spent - reserved)}</span>
+							</p>
+						</div>
 					</div>
-				</section>
-
-				<section className="results" id="results">
-					<h2>
-						<Decode text="200 calls at once, on a budget for 10" />
-					</h2>
-					<figure>
-						<p className="count">
-							<Count to={CALLS} />
-						</p>
-						<Crowd of={PARALLEL} paid={CALLS} />
-						<figcaption>accepted by ModelGate. All 10 are paid for.</figcaption>
-					</figure>
-					<figure className="over">
-						<p className="count">
-							<Count to={PARALLEL} />
-						</p>
-						<Crowd of={PARALLEL} paid={PARALLEL} />
-						<figcaption>
-							accepted by a simple database counter. That is 20 times the budget.
-						</figcaption>
-					</figure>
-				</section>
-
-				<section className="who">
-					<h2>
-						<Decode text="Who answered your calls" />
-					</h2>
-					{answers.length === 0 ? (
-						<p>Nothing yet. Tick “Break provider A”, send one, and see provider B take over.</p>
-					) : (
+					{answers.length > 0 && (
 						<div className="scroll">
-							<table>
+							<table aria-label="Who answered your calls">
 								<thead>
 									<tr>
 										<th>Provider</th>
@@ -301,12 +290,12 @@ function App() {
 								</thead>
 								<tbody>
 									<AnimatePresence initial={false}>
-										{answers.slice(0, 12).map((event) => (
+										{answers.slice(0, SHOWN).map((event) => (
 											<motion.tr
 												key={event.id}
-												layout
-												initial={{ opacity: 0, x: -30 }}
-												animate={{ opacity: 1, x: 0 }}
+												initial={{ opacity: 0 }}
+												animate={{ opacity: 1 }}
+												transition={{ duration: 0.3 }}
 											>
 												<td>{event.provider || "none"}</td>
 												<td>{event.status}</td>
@@ -322,42 +311,102 @@ function App() {
 					)}
 				</section>
 
+				<section className="why" id="why">
+					<Rise className="intro">
+						<h2>Counting afterwards is always too late</h2>
+						<p>
+							Most budgets add up the cost when a call has finished. Two hundred calls that start
+							together all see money left, so all of them go through.
+						</p>
+					</Rise>
+					<Overrun />
+					<p className="soft">
+						Calls accepted, of 200 sent at once, on a budget for 10. Measured on a laptop, with the
+						same test for both.
+					</p>
+				</section>
+
 				<section className="how" id="how">
-					<h2>
-						<Decode text="How it holds" />
-					</h2>
-					<ol>
-						<Plate index={0} of={3}>
-							<h3>Set aside</h3>
-							<Purse isSettled={false} />
-							<p>Before each call, it holds the most that call could cost.</p>
-						</Plate>
-						<Plate index={1} of={3}>
-							<h3>Settle</h3>
-							<Purse isSettled />
-							<p>Afterwards it charges the real cost and frees the rest.</p>
-						</Plate>
-						<Plate index={2} of={3}>
-							<h3>Never two at once</h3>
-							<Queue />
-							<p>
-								One small database per key works strictly one request at a time, so two requests can
-								never spend the same money.
-							</p>
-						</Plate>
-					</ol>
-					<h3>Call it from anything that speaks the OpenAI format</h3>
-					<pre>{`curl ${location.origin}/v1/chat/completions \\
-  -H "authorization: Bearer ${key || "YOUR_KEY"}" \\
-  -H "content-type: application/json" \\
-  -d '{"model":"fake/small","messages":[{"role":"user","content":"Say hello"}],"max_tokens":50}'`}</pre>
+					<Rise className="intro">
+						<h2>It holds the money before it makes the call</h2>
+						<p>
+							Each key has its own small database that handles one request at a time, strictly in
+							order.
+						</p>
+					</Rise>
+					<Ledger />
+				</section>
+
+				<section className="down">
+					<Rise>
+						<h2>One provider down? Nobody notices</h2>
+						<p>
+							If a provider fails before its first word, the next one takes over. With provider A
+							switched off, 100 of 100 requests were still answered.
+						</p>
+						<p>Tick “Break provider A” in the demo, send one, and see who answers.</p>
+					</Rise>
+					<svg
+						viewBox="0 0 460 260"
+						role="img"
+						aria-label="A request tries provider A, which fails, and then goes to provider B, which answers"
+					>
+						<path className="try" d="M128 130C200 130 200 58 282 58" />
+						<path className="works" pathLength="1" d="M128 130C200 130 200 202 282 202" />
+						<rect x="8" y="98" width="120" height="64" rx="14" />
+						<rect x="282" y="26" width="170" height="64" rx="14" className="broken" />
+						<rect x="282" y="170" width="170" height="64" rx="14" className="fine" />
+						<text x="68" y="136">
+							Your call
+						</text>
+						<text x="367" y="64">
+							Provider A, down
+						</text>
+						<text x="367" y="208" className="white">
+							Provider B answers
+						</text>
+					</svg>
+				</section>
+
+				<section className="use" id="use">
+					<Rise className="intro">
+						<h2>Change one address in your code</h2>
+						<p>
+							It speaks the OpenAI format, so the libraries you have keep working. The key below is
+							your own demo key.
+						</p>
+					</Rise>
+					<Snippets list={code} />
+				</section>
+
+				<section className="cost">
+					<h2>What you give up</h2>
+					<dl>
+						<div>
+							<dt>Some calls that would have fitted are refused</dt>
+							<dd>
+								It holds the worst case, so a key with little left is refused even if the answer
+								would have been short.
+							</dd>
+						</div>
+						<div>
+							<dt>Hanging up costs the full amount</dt>
+							<dd>
+								If you close the connection halfway, the real cost never arrives, and everything
+								that was held is charged.
+							</dd>
+						</div>
+						<div>
+							<dt>It is not for production as it stands</dt>
+							<dd>Use a ready-made gateway, unless a strict budget is what you need.</dd>
+						</div>
+					</dl>
 				</section>
 			</main>
 			<footer>
 				<p>
 					This demo uses made-up models and notional prices, so nothing is billed. Prompts and
-					answers are not stored. For production, use a ready-made gateway unless you need strict
-					budgets.
+					answers are not stored.
 				</p>
 				<p>
 					<a href="https://github.com/patelhashilkumar/modelgate">Source code and results</a>
